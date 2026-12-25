@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tracking Pengeluaran Makan</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script>
+    // Terapkan mode gelap lebih awal agar tidak berkedip
+    (function () {
+      try {
+        var saved = localStorage.getItem('makan_theme');
+        if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="min-h-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center text-base shrink-0 shadow-sm">
+          🍽️
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold leading-tight truncate">Catat Makan</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight truncate">Pengeluaran harian 3 orang</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Toggle Dark Mode -->
+        <button id="themeToggleBtn" type="button" title="Ganti mode gelap/terang"
+          class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-base hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <span id="themeIcon">🌙</span>
+        </button>
+
+        <!-- Auth Button -->
+        <button id="authBtn" type="button"
+          class="h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700">
+          <span id="authBtnIcon">🔒</span>
+          <span id="authBtnText">Login</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigasi Desktop (Tab Bar di Header) -->
+    <div class="hidden sm:block border-t border-slate-100 dark:border-slate-800/80">
+      <nav class="max-w-2xl mx-auto px-4 flex gap-1 py-1.5">
+        <button type="button" data-nav="today" class="nav-btn flex-1 py-2 rounded-lg text-sm font-semibold transition">
+          Hari Ini
+        </button>
+        <button type="button" data-nav="menus" class="nav-btn flex-1 py-2 rounded-lg text-sm font-semibold transition">
+          Set Price
+        </button>
+        <button type="button" data-nav="recap" class="nav-btn flex-1 py-2 rounded-lg text-sm font-semibold transition">
+          Rekap
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-2xl mx-auto px-4 pt-4 pb-24 sm:pb-10">
+
+    <!-- Read-only notice banner -->
+    <div id="readonlyBanner" class="hidden mb-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-200">
+      <span>Mode lihat saja. Login untuk menambah, edit, atau hapus data.</span>
+      <button type="button" id="bannerLoginBtn" class="font-semibold underline shrink-0">Login</button>
+    </div>
+
+    <!-- VIEW 1: HARI INI -->
+    <section id="view-today" class="space-y-4">
+      <!-- Date Bar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 shadow-sm">
+        <div class="flex items-center gap-2">
+          <button id="prevDayBtn" type="button" title="Hari sebelumnya"
+            class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center font-bold text-lg shrink-0">
+            ‹
+          </button>
+          <div class="flex-1 min-w-0 text-center">
+            <label for="datePicker" class="block text-xs font-medium text-slate-500 dark:text-slate-400" id="dateLabel">Hari Ini</label>
+            <input id="datePicker" type="date"
+              class="mt-0.5 bg-transparent text-sm sm:text-base font-bold text-center outline-none cursor-pointer w-full" />
+          </div>
+          <button id="nextDayBtn" type="button" title="Hari berikutnya"
+            class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center font-bold text-lg shrink-0">
+            ›
+          </button>
+        </div>
+        <div class="mt-2.5 flex items-center justify-between gap-2">
+          <button id="goTodayBtn" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-50 text-brand-700 dark:bg-brand-600/20 dark:text-brand-100 hover:opacity-90">
+            Kembali ke Hari Ini
+          </button>
+          <button id="copyYesterdayBtn" type="button"
+            class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1">
+            <span>📋</span> Salin dari kemarin
+          </button>
+        </div>
+      </div>
+
+      <!-- Daily Summary Card -->
+      <div class="bg-gradient-to-br from-brand-600 to-emerald-700 text-white rounded-2xl p-4 shadow-md">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-xs font-medium text-emerald-100">Total Pengeluaran Harian</p>
+            <p id="dailyTotalAmount" class="text-3xl font-extrabold tracking-tight tabular-nums mt-0.5">Rp0</p>
+          </div>
+          <button id="editPeopleBtn" type="button"
+            class="hidden px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold backdrop-blur transition">
+            ✏️ Ubah Nama
+          </button>
+        </div>
+        <div id="dailyPersonBreakdown" class="mt-4 grid grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- Favorite / Frequent Menus -->
+      <div id="favoriteMenusSection" class="hidden">
+        <div class="flex items-center justify-between mb-1.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Sering Dipesan / Cepat Tambah</h2>
+        </div>
+        <div id="favoriteMenusList" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Categories Container -->
+      <div id="categoriesContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- VIEW 2: DAFTAR MENU (SET PRICE) -->
+    <section id="view-menus" class="hidden space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold">Daftar Menu (Set Price)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Ubah harga menu tidak mengubah transaksi lama.</p>
+        </div>
+        <button id="addMenuBtn" type="button"
+          class="hidden h-10 px-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm shrink-0">
+          + Menu
+        </button>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 space-y-2.5 shadow-sm">
+        <input id="menuSearchInput" type="search" placeholder="Cari nama menu atau warung..."
+          class="w-full h-10 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+        <div class="flex gap-1.5">
+          <button type="button" data-menu-filter="active" class="menu-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold">Aktif</button>
+          <button type="button" data-menu-filter="inactive" class="menu-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold">Nonaktif</button>
+          <button type="button" data-menu-filter="all" class="menu-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold">Semua</button>
+        </div>
+      </div>
+
+      <div id="menusListContainer" class="space-y-2.5"></div>
+    </section>
+
+    <!-- VIEW 3: REKAP -->
+    <section id="view-recap" class="hidden space-y-4">
+      <div>
+        <h2 class="text-lg font-bold">Rekap Keseluruhan</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Ringkasan seluruh pengeluaran yang tercatat.</p>
+      </div>
+
+      <div class="bg-gradient-to-br from-slate-800 to-slate-900 dark:from-brand-700 dark:to-emerald-900 text-white rounded-2xl p-4 shadow-md">
+        <p class="text-xs text-slate-300 dark:text-emerald-100">Total Seluruh Pengeluaran</p>
+        <p id="recapGrandTotal" class="text-3xl font-extrabold tabular-nums mt-0.5">Rp0</p>
+        <p id="recapTotalItems" class="text-xs text-slate-300 dark:text-emerald-100 mt-1">0 item tercatat</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <h3 class="text-sm font-bold mb-3">Total per Orang</h3>
+        <div id="recapPeopleContainer" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <h3 class="text-sm font-bold mb-3">Total per Kategori</h3>
+        <div id="recapCategoriesContainer" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <h3 class="text-sm font-bold mb-3">Total per Hari</h3>
+        <div id="recapDailyContainer" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Add Button (Mobile, view Hari Ini, saat login) -->
+  <button id="fabAddExpense" type="button"
+    class="hidden fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-20 h-14 px-5 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-lg flex items-center gap-2 font-bold text-sm active:scale-95 transition">
+    <span class="text-xl leading-none">+</span> Tambah
+  </button>
+
+  <!-- Bottom Navigation (Mobile) -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 pb-safe">
+    <div class="grid grid-cols-3 h-14">
+      <button type="button" data-nav="today" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="text-base">📅</span>
+        <span>Hari Ini</span>
+      </button>
+      <button type="button" data-nav="menus" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="text-base">📋</span>
+        <span>Set Price</span>
+      </button>
+      <button type="button" data-nav="recap" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+        <span class="text-base">📊</span>
+        <span>Rekap</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL: LOGIN -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="sheet-enter bg-white dark:bg-slate-900 w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold">Login Pengelola</h3>
+        <button type="button" data-close-modal="loginModal" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Masukkan password untuk menambah, mengedit, atau menghapus data.</p>
+      <form id="loginForm" class="space-y-3">
+        <div class="relative">
+          <input id="loginPasswordInput" type="password" inputmode="numeric" placeholder="Password" autocomplete="current-password" required
+            class="w-full h-12 px-4 pr-12 rounded-xl bg-slate-100 dark:bg-slate-800 text-base outline-none focus:ring-2 focus:ring-brand-500" />
+          <button id="togglePasswordBtn" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">👁️</button>
+        </div>
+        <p id="loginError" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400"></p>
+        <button id="loginSubmitBtn" type="submit"
+          class="w-full h-12 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition disabled:opacity-60">
+          Masuk
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH / EDIT PENGELUARAN -->
+  <div id="expenseModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="sheet-enter bg-white dark:bg-slate-900 w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-3 sticky top-0 bg-white dark:bg-slate-900 pb-2 -mt-1 z-10">
+        <h3 id="expenseModalTitle" class="text-lg font-bold">Tambah Item</h3>
+        <button type="button" data-close-modal="expenseModal" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="expenseForm" class="space-y-4">
+        <input type="hidden" id="expenseId" />
+        <input type="hidden" id="expenseMenuId" />
+
+        <!-- Kategori -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Kategori</label>
+          <div id="expenseCategoryGroup" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
+        </div>
+
+        <!-- Nama Makanan + Autocomplete -->
+        <div class="relative">
+          <label for="expenseNameInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Makanan / Minuman</label>
+          <input id="expenseNameInput" type="text" placeholder="Ketik nama menu (mis. Ayam Geprek)" autocomplete="off" required
+            class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          <div id="menuSuggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg max-h-48 overflow-y-auto z-20"></div>
+        </div>
+
+        <!-- Harga & Jumlah -->
+        <div class="grid grid-cols-5 gap-2.5">
+          <div class="col-span-3">
+            <label for="expensePriceInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Harga Satuan (Rp)</label>
+            <input id="expensePriceInput" type="number" min="0" step="1" inputmode="numeric" placeholder="0" required
+              class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold tabular-nums outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Jumlah</label>
+            <div class="flex items-center h-11 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <button type="button" id="qtyMinusBtn" class="w-10 h-full font-bold text-lg hover:bg-slate-200 dark:hover:bg-slate-700">−</button>
+              <input id="expenseQtyInput" type="number" min="1" step="1" value="1" inputmode="numeric" required
+                class="w-full h-full bg-transparent text-center text-sm font-bold tabular-nums outline-none" />
+              <button type="button" id="qtyPlusBtn" class="w-10 h-full font-bold text-lg hover:bg-slate-200 dark:hover:bg-slate-700">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simpan ke Daftar Menu (muncul jika menu baru) -->
+        <div id="saveMenuOptionWrap" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+          <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold">
+            <input id="saveAsMenuCheckbox" type="checkbox" class="w-4 h-4 rounded accent-brand-600" />
+            <span>Simpan ke daftar menu (Set Price)</span>
+          </label>
+          <input id="saveMenuWarungInput" type="text" placeholder="Nama warung (opsional)"
+            class="hidden w-full h-9 px-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <!-- Subtotal Banner -->
+        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-brand-50 dark:bg-brand-600/15 border border-brand-100 dark:border-brand-700/40">
+          <span class="text-xs font-semibold text-brand-700 dark:text-brand-100">Subtotal Item</span>
+          <span id="expenseSubtotalPreview" class="text-lg font-extrabold text-brand-700 dark:text-brand-100 tabular-nums">Rp0</span>
+        </div>
+
+        <!-- Pembagian -->
+        <div class="space-y-2.5">
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Pembagian Biaya</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-split="sendiri" class="split-mode-btn py-2 rounded-xl text-xs font-bold border transition">Sendiri</button>
+            <button type="button" data-split="bertiga" class="split-mode-btn py-2 rounded-xl text-xs font-bold border transition">Bertiga</button>
+            <button type="button" data-split="fleksibel" class="split-mode-btn py-2 rounded-xl text-xs font-bold border transition">Fleksibel</button>
+          </div>
+
+          <!-- Sendiri Panel -->
+          <div id="splitSendiriPanel" class="hidden grid grid-cols-3 gap-1.5"></div>
+
+          <!-- Bertiga Panel -->
+          <div id="splitBertigaPanel" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-xs space-y-1"></div>
+
+          <!-- Fleksibel Panel -->
+          <div id="splitFleksibelPanel" class="hidden space-y-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-flex-type="equal" class="flex-type-btn py-1.5 rounded-lg text-xs font-semibold border transition">Bagi Rata</button>
+              <button type="button" data-flex-type="custom" class="flex-type-btn py-1.5 rounded-lg text-xs font-semibold border transition">Nominal Custom</button>
+            </div>
+            <div id="flexPeopleContainer" class="space-y-2"></div>
+            <div id="flexSummaryNote" class="text-xs font-semibold"></div>
+          </div>
+        </div>
+
+        <p id="expenseFormError" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400"></p>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" data-close-modal="expenseModal"
+            class="flex-1 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Batal</button>
+          <button id="expenseSubmitBtn" type="submit"
+            class="flex-[2] h-12 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-sm disabled:opacity-60">
+            Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH / EDIT MENU -->
+  <div id="menuModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="sheet-enter bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="menuModalTitle" class="text-lg font-bold">Tambah Menu</h3>
+        <button type="button" data-close-modal="menuModal" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">✕</button>
+      </div>
+      <form id="menuForm" class="space-y-3">
+        <input type="hidden" id="menuEditId" />
+        <div>
+          <label for="menuNameInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Menu</label>
+          <input id="menuNameInput" type="text" required placeholder="Contoh: Nasi Padang Rendang"
+            class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label for="menuPriceInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Harga (Rp)</label>
+          <input id="menuPriceInput" type="number" min="0" step="1" inputmode="numeric" required placeholder="15000"
+            class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold tabular-nums outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="menuCategoryInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Kategori (opsional)</label>
+            <select id="menuCategoryInput"
+              class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="">Semua kategori</option>
+              <option value="Sarapan">Sarapan</option>
+              <option value="Makan Siang">Makan Siang</option>
+              <option value="Makan Malam">Makan Malam</option>
+              <option value="Cemilan">Cemilan</option>
+            </select>
+          </div>
+          <div>
+            <label for="menuWarungInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Warung (opsional)</label>
+            <input id="menuWarungInput" type="text" placeholder="Nama warung"
+              class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+        <p id="menuFormError" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400"></p>
+        <div class="flex gap-2 pt-2">
+          <button type="button" data-close-modal="menuModal"
+            class="flex-1 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Batal</button>
+          <button id="menuSubmitBtn" type="submit"
+            class="flex-[2] h-11 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold disabled:opacity-60">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: UBAH NAMA 3 ORANG -->
+  <div id="peopleModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="sheet-enter bg-white dark:bg-slate-900 w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold">Ubah Nama</h3>
+        <button type="button" data-close-modal="peopleModal" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">✕</button>
+      </div>
+      <form id="peopleForm" class="space-y-3">
+        <div id="peopleInputsContainer" class="space-y-2.5"></div>
+        <p id="peopleFormError" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400"></p>
+        <div class="flex gap-2 pt-2">
+          <button type="button" data-close-modal="peopleModal"
+            class="flex-1 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Batal</button>
+          <button type="submit"
+            class="flex-[2] h-11 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: KONFIRMASI HAPUS -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="fade-enter bg-white dark:bg-slate-900 w-full max-w-xs rounded-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <h3 class="text-base font-bold mb-1.5">Konfirmasi Hapus</h3>
+      <p id="confirmMessage" class="text-xs text-slate-600 dark:text-slate-300 mb-4">Yakin ingin menghapus item ini?</p>
+      <div class="flex gap-2">
+        <button type="button" data-close-modal="confirmModal"
+          class="flex-1 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Batal</button>
+        <button type="button" id="confirmDeleteBtn"
+          class="flex-1 h-10 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 transition"></div>
+
+  <script src="/js/format.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

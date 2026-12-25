@@ -1,0 +1,12 @@
+{
+  "name": "tracker-pengeluaran-makan",
+  "version": "1.0.0",
+  "description": "Website tracking pengeluaran makan harian 3 orang (HTML/Tailwind/JS + Vercel Serverless + Neon PostgreSQL)",
+  "private": true,
+  "scripts": {
+    "test": "node tests/helpers.test.js"
+  },
+  "dependencies": {
+    "pg": "^8.11.3"
+  }
+}
