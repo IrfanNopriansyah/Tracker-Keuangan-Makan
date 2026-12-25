@@ -77,14 +77,46 @@ test('computeExpenseShares mode sendiri', function () {
   assert.deepStrictEqual(res.shares, [{ person_id: 2, nominal: 18000 }]);
 });
 
-test('computeExpenseShares mode bertiga', function () {
-  const res = computeExpenseShares(10000, 'bertiga', {
+test('computeExpenseShares mode semua (3 orang)', function () {
+  const res = computeExpenseShares(10000, 'semua', {
     allPeopleIds: [1, 2, 3]
   });
   assert.deepStrictEqual(res.shares, [
     { person_id: 1, nominal: 3334 },
     { person_id: 2, nominal: 3333 },
     { person_id: 3, nominal: 3333 }
+  ]);
+});
+
+test('computeExpenseShares mode semua (2 dan 4 orang)', function () {
+  const two = computeExpenseShares(15001, 'semua', {
+    allPeopleIds: [1, 2]
+  });
+  assert.deepStrictEqual(two.shares, [
+    { person_id: 1, nominal: 7501 },
+    { person_id: 2, nominal: 7500 }
+  ]);
+
+  const four = computeExpenseShares(10000, 'semua', {
+    allPeopleIds: [1, 2, 3, 4]
+  });
+  assert.deepStrictEqual(four.shares, [
+    { person_id: 1, nominal: 2500 },
+    { person_id: 2, nominal: 2500 },
+    { person_id: 3, nominal: 2500 },
+    { person_id: 4, nominal: 2500 }
+  ]);
+});
+
+test('computeExpenseShares alias lama bertiga dinormalisasi ke semua', function () {
+  const res = computeExpenseShares(10000, 'bertiga', {
+    allPeopleIds: [1, 2, 3, 4]
+  });
+  assert.deepStrictEqual(res.shares, [
+    { person_id: 1, nominal: 2500 },
+    { person_id: 2, nominal: 2500 },
+    { person_id: 3, nominal: 2500 },
+    { person_id: 4, nominal: 2500 }
   ]);
 });
 

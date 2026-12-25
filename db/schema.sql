@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS expenses (
   nama_item VARCHAR(150) NOT NULL,
   harga_satuan INTEGER NOT NULL CHECK (harga_satuan >= 0),
   jumlah INTEGER NOT NULL CHECK (jumlah >= 1),
-  split_mode VARCHAR(20) NOT NULL DEFAULT 'sendiri' CHECK (split_mode IN ('sendiri', 'bertiga', 'fleksibel')),
+  split_mode VARCHAR(20) NOT NULL DEFAULT 'sendiri' CHECK (split_mode IN ('sendiri', 'semua', 'fleksibel')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

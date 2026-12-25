@@ -1,7 +1,7 @@
 'use strict';
 
 const CATEGORIES = ['Sarapan', 'Makan Siang', 'Makan Malam', 'Cemilan'];
-const SPLIT_MODES = ['sendiri', 'bertiga', 'fleksibel'];
+const SPLIT_MODES = ['sendiri', 'semua', 'fleksibel'];
 
 /**
  * Format angka bulat Rupiah ke string, contoh: 15000 -> "Rp15.000"
@@ -123,13 +123,17 @@ function calculateEqualShares(total, personIds) {
  * Validasi dan hitung pembagian biaya untuk sebuah expense.
  * Mendukung mode:
  * - 'sendiri': 1 peserta
- * - 'bertiga': semua 3 orang dibagi rata (sisa ke peserta pertama)
+ * - 'semua': semua orang yang terdaftar dibagi rata (sisa ke peserta pertama)
  * - 'fleksibel': bagi rata ke peserta terpilih ATAU nominal custom yang jumlahnya harus === total
  */
 function computeExpenseShares(total, splitMode, options) {
   options = options || {};
   if (!Number.isInteger(total) || total < 0) {
     return { error: 'Total item harus berupa bilangan bulat non-negatif.' };
+  }
+  // Normalisasi alias lama 'bertiga' menjadi 'semua'
+  if (splitMode === 'bertiga') {
+    splitMode = 'semua';
   }
   if (SPLIT_MODES.indexOf(splitMode) === -1) {
     return { error: 'Mode pembagian tidak valid.' };
@@ -150,10 +154,10 @@ function computeExpenseShares(total, splitMode, options) {
     return { shares: [{ person_id: pid, nominal: total }] };
   }
 
-  if (splitMode === 'bertiga') {
+  if (splitMode === 'semua') {
     const ids = allPeopleIds.length > 0 ? allPeopleIds : (options.personIds || []).map(Number);
     if (ids.length === 0) {
-      return { error: 'Data orang belum tersedia untuk pembagian bertiga.' };
+      return { error: 'Data orang belum tersedia untuk pembagian ke semua.' };
     }
     return { shares: calculateEqualShares(total, ids) };
   }
@@ -275,7 +279,10 @@ function validateExpenseInput(body, allPeopleIds) {
     menuId = parsedMenuId;
   }
 
-  const splitMode = typeof body.split_mode === 'string' ? body.split_mode.trim() : 'sendiri';
+  let splitMode = typeof body.split_mode === 'string' ? body.split_mode.trim() : 'sendiri';
+  if (splitMode === 'bertiga') {
+    splitMode = 'semua';
+  }
   const shareResult = computeExpenseShares(total, splitMode, {
     allPeopleIds: allPeopleIds,
     personId: body.person_id,

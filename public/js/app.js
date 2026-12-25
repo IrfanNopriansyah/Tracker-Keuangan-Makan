@@ -19,7 +19,7 @@
     // State modal expense
     expenseForm: {
       kategori: 'Makan Siang',
-      splitMode: 'bertiga',
+      splitMode: 'semua',
       personId: null,
       flexibleType: 'equal',
       flexSelectedIds: [],
@@ -241,8 +241,8 @@
       var owner = exp.shares && exp.shares[0] ? exp.shares[0].person_nama : '-';
       return 'Sendiri • ' + owner;
     }
-    if (exp.split_mode === 'bertiga') {
-      return 'Bertiga';
+    if (exp.split_mode === 'semua' || exp.split_mode === 'bertiga') {
+      return 'Semua (' + (exp.shares ? exp.shares.length : 0) + ' orang)';
     }
     var parts = (exp.shares || []).map(function (s) {
       return s.person_nama + ' ' + F.formatRupiah(s.nominal);
@@ -297,7 +297,7 @@
                 : '';
 
               var shareDetails =
-                exp.split_mode === 'bertiga'
+                exp.split_mode === 'semua' || exp.split_mode === 'bertiga'
                   ? '<div class="mt-1 flex flex-wrap gap-1">' +
                     (exp.shares || [])
                       .map(function (s) {
@@ -548,7 +548,7 @@
     });
 
     $('splitSendiriPanel').classList.toggle('hidden', ef.splitMode !== 'sendiri');
-    $('splitBertigaPanel').classList.toggle('hidden', ef.splitMode !== 'bertiga');
+    $('splitSemuaPanel').classList.toggle('hidden', ef.splitMode !== 'semua');
     $('splitFleksibelPanel').classList.toggle('hidden', ef.splitMode !== 'fleksibel');
 
     if (ef.splitMode === 'sendiri') {
@@ -566,20 +566,23 @@
           );
         })
         .join('');
-    } else if (ef.splitMode === 'bertiga') {
+    } else if (ef.splitMode === 'semua') {
       var ids = state.people.map(function (p) { return p.id; });
       var shares = F.calculateEqualShares(total, ids);
-      $('splitBertigaPanel').innerHTML = shares
-        .map(function (s, idx) {
-          var p = state.people[idx];
-          return (
-            '<div class="flex justify-between items-center">' +
-            '<span class="font-medium">' + F.escapeHtml(p.nama) + (idx === 0 && total % ids.length !== 0 ? ' <span class="text-[10px] text-amber-600">(+sisa)</span>' : '') + '</span>' +
-            '<span class="font-bold tabular-nums">' + F.formatRupiah(s.nominal) + '</span>' +
-            '</div>'
-          );
-        })
-        .join('');
+      $('splitSemuaPanel').innerHTML =
+        shares.length === 0
+          ? '<div class="text-slate-400">Belum ada data orang.</div>'
+          : shares
+              .map(function (s, idx) {
+                var p = state.people[idx];
+                return (
+                  '<div class="flex justify-between items-center">' +
+                  '<span class="font-medium">' + F.escapeHtml(p.nama) + (idx === 0 && total % ids.length !== 0 ? ' <span class="text-[10px] text-amber-600">(+sisa)</span>' : '') + '</span>' +
+                  '<span class="font-bold tabular-nums">' + F.formatRupiah(s.nominal) + '</span>' +
+                  '</div>'
+                );
+              })
+              .join('');
     } else {
       document.querySelectorAll('.flex-type-btn').forEach(function (btn) {
         var active = btn.getAttribute('data-flex-type') === ef.flexibleType;
@@ -682,7 +685,7 @@
       $('expenseQtyInput').value = expense.jumlah;
 
       state.expenseForm.kategori = expense.kategori;
-      state.expenseForm.splitMode = expense.split_mode;
+      state.expenseForm.splitMode = expense.split_mode === 'bertiga' ? 'semua' : expense.split_mode;
       state.expenseForm.personId =
         expense.split_mode === 'sendiri' && expense.shares[0]
           ? expense.shares[0].person_id
@@ -703,7 +706,7 @@
       $('expenseQtyInput').value = 1;
 
       state.expenseForm.kategori = opts.kategori || (presetMenu && presetMenu.kategori) || 'Makan Siang';
-      state.expenseForm.splitMode = 'bertiga';
+      state.expenseForm.splitMode = 'semua';
       state.expenseForm.personId = state.people[0] ? state.people[0].id : null;
       state.expenseForm.flexibleType = 'equal';
       state.expenseForm.flexSelectedIds = state.people.map(function (p) { return p.id; });
@@ -789,23 +792,33 @@
   }
 
   // ===== PEOPLE MODAL =====
+  function renderPeopleInputs() {
+    var canDelete = state.people.length > 1;
+    $('peopleInputsContainer').innerHTML = state.people
+      .map(function (p, idx) {
+        return (
+          '<div class="flex items-center gap-2">' +
+          '<span class="text-xs font-bold text-slate-400 w-5 text-center shrink-0">' + (idx + 1) + '</span>' +
+          '<input type="text" data-person-name-id="' + p.id + '" value="' + F.escapeHtml(p.nama) + '" required maxlength="100" ' +
+          'class="flex-1 h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand-500" />' +
+          (canDelete
+            ? '<button type="button" data-delete-person-id="' + p.id + '" data-delete-person-name="' + F.escapeHtml(p.nama) + '" title="Hapus orang" ' +
+              'class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 flex items-center justify-center shrink-0 text-sm">🗑️</button>'
+            : '') +
+          '</div>'
+        );
+      })
+      .join('');
+  }
+
   function openPeopleModal() {
     if (!state.authenticated) {
       openLoginModal();
       return;
     }
     $('peopleFormError').classList.add('hidden');
-    $('peopleInputsContainer').innerHTML = state.people
-      .map(function (p, idx) {
-        return (
-          '<div>' +
-          '<label class="block text-xs font-semibold text-slate-500 mb-1">Orang ' + (idx + 1) + '</label>' +
-          '<input type="text" data-person-name-id="' + p.id + '" value="' + F.escapeHtml(p.nama) + '" required maxlength="100" ' +
-          'class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand-500" />' +
-          '</div>'
-        );
-      })
-      .join('');
+    $('newPersonNameInput').value = '';
+    renderPeopleInputs();
     openModal('peopleModal');
   }
 
@@ -919,8 +932,72 @@
       }
     });
 
-    // Edit names
+    // Kelola orang (tambah, ubah nama, hapus)
     $('editPeopleBtn').addEventListener('click', openPeopleModal);
+
+    async function handleAddPerson() {
+      var input = $('newPersonNameInput');
+      var nama = input.value.trim();
+      var errEl = $('peopleFormError');
+      errEl.classList.add('hidden');
+      if (!nama) {
+        errEl.textContent = 'Masukkan nama orang baru terlebih dahulu.';
+        errEl.classList.remove('hidden');
+        input.focus();
+        return;
+      }
+      var btn = $('addPersonBtn');
+      btn.disabled = true;
+      try {
+        var res = await API.createPerson(nama);
+        state.people = res.people;
+        input.value = '';
+        renderPeopleInputs();
+        showToast('"' + nama + '" berhasil ditambahkan.');
+        loadDaily();
+        if (state.currentView === 'recap') loadRecap();
+      } catch (err) {
+        if (!handleUnauthorizedError(err)) {
+          errEl.textContent = err.message;
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    $('addPersonBtn').addEventListener('click', handleAddPerson);
+    $('newPersonNameInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleAddPerson();
+      }
+    });
+
+    $('peopleInputsContainer').addEventListener('click', function (e) {
+      var delBtn = e.target.closest('[data-delete-person-id]');
+      if (!delBtn) return;
+      var pid = Number(delBtn.getAttribute('data-delete-person-id'));
+      var pname = delBtn.getAttribute('data-delete-person-name');
+      var errEl = $('peopleFormError');
+      errEl.classList.add('hidden');
+      openConfirm('Hapus "' + pname + '" dari daftar orang?', async function () {
+        try {
+          var res = await API.deletePerson(pid);
+          state.people = res.people;
+          renderPeopleInputs();
+          showToast('"' + pname + '" dihapus.');
+          loadDaily();
+          if (state.currentView === 'recap') loadRecap();
+        } catch (err) {
+          if (!handleUnauthorizedError(err)) {
+            errEl.textContent = err.message;
+            errEl.classList.remove('hidden');
+          }
+        }
+      });
+    });
+
     $('peopleForm').addEventListener('submit', async function (e) {
       e.preventDefault();
       var payload = [];

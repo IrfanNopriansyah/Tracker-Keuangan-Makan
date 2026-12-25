@@ -13,6 +13,40 @@ module.exports = async function handler(req, res) {
       return http.sendJson(res, 200, { people: result.rows });
     }
 
+    if (req.method === 'POST') {
+      if (!auth.requireAuth(req, res)) return;
+
+      let body;
+      try {
+        body = await http.readJsonBody(req);
+      } catch (err) {
+        return http.sendJson(res, 400, { error: err.message });
+      }
+
+      const nama = typeof body.nama === 'string' ? body.nama.trim() : '';
+      if (!nama || nama.length > 100) {
+        return http.sendJson(res, 400, { error: 'Nama orang wajib diisi (maks. 100 karakter).' });
+      }
+
+      const created = await db.withTransaction(async function (client) {
+        const maxRes = await client.query(
+          'SELECT COALESCE(MAX(urutan), 0)::INT AS max_urutan FROM people'
+        );
+        const nextUrutan = maxRes.rows[0].max_urutan + 1;
+
+        const insertRes = await client.query(
+          'INSERT INTO people (nama, urutan) VALUES ($1, $2) RETURNING id, nama, urutan',
+          [nama, nextUrutan]
+        );
+        const allRes = await client.query(
+          'SELECT id, nama, urutan FROM people ORDER BY urutan ASC, id ASC'
+        );
+        return { person: insertRes.rows[0], people: allRes.rows };
+      });
+
+      return http.sendJson(res, 201, created);
+    }
+
     if (req.method === 'PUT') {
       if (!auth.requireAuth(req, res)) return;
 
@@ -56,7 +90,7 @@ module.exports = async function handler(req, res) {
       return http.sendJson(res, 200, { people: updated });
     }
 
-    return http.methodNotAllowed(res, ['GET', 'PUT']);
+    return http.methodNotAllowed(res, ['GET', 'POST', 'PUT']);
   } catch (err) {
     return http.handleServerError(res, err);
   }

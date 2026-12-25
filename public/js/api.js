@@ -51,10 +51,21 @@
     getPeople: function () {
       return request('/api/people');
     },
+    createPerson: function (nama) {
+      return request('/api/people', {
+        method: 'POST',
+        body: { nama: nama }
+      });
+    },
     updatePeople: function (people) {
       return request('/api/people', {
         method: 'PUT',
         body: { people: people }
+      });
+    },
+    deletePerson: function (id) {
+      return request('/api/people/' + id, {
+        method: 'DELETE'
       });
     },
     getMenus: function (params) {

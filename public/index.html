@@ -48,7 +48,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-bold leading-tight truncate">Catat Makan</h1>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight truncate">Pengeluaran harian 3 orang</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight truncate">Pengeluaran harian bersama</p>
         </div>
       </div>
 
@@ -133,10 +133,10 @@
           </div>
           <button id="editPeopleBtn" type="button"
             class="hidden px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold backdrop-blur transition">
-            ✏️ Ubah Nama
+            👥 Kelola Orang
           </button>
         </div>
-        <div id="dailyPersonBreakdown" class="mt-4 grid grid-cols-3 gap-2"></div>
+        <div id="dailyPersonBreakdown" class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
       </div>
 
       <!-- Favorite / Frequent Menus -->
@@ -320,15 +320,15 @@
           <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Pembagian Biaya</label>
           <div class="grid grid-cols-3 gap-1.5">
             <button type="button" data-split="sendiri" class="split-mode-btn py-2 rounded-xl text-xs font-bold border transition">Sendiri</button>
-            <button type="button" data-split="bertiga" class="split-mode-btn py-2 rounded-xl text-xs font-bold border transition">Bertiga</button>
+            <button type="button" data-split="semua" class="split-mode-btn py-2 rounded-xl text-xs font-bold border transition">Semua</button>
             <button type="button" data-split="fleksibel" class="split-mode-btn py-2 rounded-xl text-xs font-bold border transition">Fleksibel</button>
           </div>
 
           <!-- Sendiri Panel -->
-          <div id="splitSendiriPanel" class="hidden grid grid-cols-3 gap-1.5"></div>
+          <div id="splitSendiriPanel" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
 
-          <!-- Bertiga Panel -->
-          <div id="splitBertigaPanel" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-xs space-y-1"></div>
+          <!-- Semua Panel -->
+          <div id="splitSemuaPanel" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-xs space-y-1"></div>
 
           <!-- Fleksibel Panel -->
           <div id="splitFleksibelPanel" class="hidden space-y-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
@@ -403,21 +403,36 @@
     </div>
   </div>
 
-  <!-- MODAL: UBAH NAMA 3 ORANG -->
+  <!-- MODAL: KELOLA ORANG (TAMBAH / UBAH NAMA / HAPUS) -->
   <div id="peopleModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="sheet-enter bg-white dark:bg-slate-900 w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
+    <div class="sheet-enter bg-white dark:bg-slate-900 w-full sm:max-w-sm max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-bold">Ubah Nama</h3>
+        <h3 class="text-lg font-bold">Kelola Orang</h3>
         <button type="button" data-close-modal="peopleModal" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">✕</button>
       </div>
+
+      <!-- Tambah Orang Baru -->
+      <div class="mb-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <label for="newPersonNameInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Tambah Orang Baru</label>
+        <div class="flex gap-2">
+          <input id="newPersonNameInput" type="text" placeholder="Nama orang baru" maxlength="100"
+            class="flex-1 h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          <button id="addPersonBtn" type="button"
+            class="h-10 px-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shrink-0 disabled:opacity-60">
+            + Tambah
+          </button>
+        </div>
+      </div>
+
       <form id="peopleForm" class="space-y-3">
+        <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">Daftar Orang</p>
         <div id="peopleInputsContainer" class="space-y-2.5"></div>
         <p id="peopleFormError" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400"></p>
         <div class="flex gap-2 pt-2">
           <button type="button" data-close-modal="peopleModal"
-            class="flex-1 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Batal</button>
+            class="flex-1 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Tutup</button>
           <button type="submit"
-            class="flex-[2] h-11 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold">Simpan</button>
+            class="flex-[2] h-11 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold">Simpan Nama</button>
         </div>
       </form>
     </div>
